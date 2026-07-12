@@ -1,56 +1,43 @@
 # URBANFOOD API
 
-Proyecto del examen final para el curso de Backend Software Development. Implementé una RESTful API en **C# / .NET 9** que da soporte a las operaciones de **URBANFOOD**, una plataforma de delivery urbano en Lima.
+Proyecto del examen final de Backend Software Development. Desarrollé una RESTful API en **C# / .NET 9** para **URBANFOOD**, plataforma de delivery urbano en Lima.
 
 ## Descripción
 
-La API permite gestionar **riders** (repartidores) y **deliveries** (entregas), aplicando las reglas de negocio del caso URBANFOOD. Los clientes ya vienen precargados en la base de datos según lo indicado en el enunciado.
+La API gestiona **riders** (repartidores) y **deliveries** (entregas) con las reglas de negocio del enunciado. Los customers vienen precargados en MySQL.
 
 ## Arquitectura
 
-Organicé la solución con **Domain-Driven Design (DDD)** y **CQRS**, separando los bounded contexts:
+Implementé **DDD + CQRS** con estos bounded contexts:
 
-- **Logistics**: aggregate root `Rider`
-- **Operations**: aggregate root `Delivery` y entity `Customer`
-- **Shared**: componentes comunes (`Result`, `GlobalExceptionHandler`, convenciones de persistencia)
+- **Logistics** → aggregate `Rider`
+- **Operations** → aggregate `Delivery` y entity `Customer`
+- **Shared** → `Result`, `GlobalExceptionHandler`, convenciones EF Core
 
-Capas por contexto:
+Capas por contexto: `Domain`, `Application`, `Infrastructure`, `Interfaces/REST`
 
-- `Domain` (aggregates, commands, queries, value objects)
-- `Application` (command/query services, ACL)
-- `Infrastructure` (EF Core + MySQL)
-- `Interfaces/REST` (controllers, resources, assemblers)
-
-También usé:
-
-- Patrón **Assembler** para el mapping en la capa REST
-- Patrón **Anti-Corruption Layer (ACL)** para que Operations consulte disponibilidad de riders en Logistics
-- **Fluent API** para el mapeo ORM
-- **EntityFrameworkCore.CreatedUpdatedDate** para auditoría (`CreatedAt`, `UpdatedAt`)
-- Convención **snake_case** y tablas en plural
+Patrones usados: Assembler, ACL, Fluent API, snake_case en BD.
 
 ## Requisitos
 
 - .NET 9 SDK
 - MySQL Server local
 
-## Configuración de base de datos
-
-1. Crear la base de datos (si no existe):
+## Base de datos
 
 ```sql
 CREATE DATABASE IF NOT EXISTS urbanfood;
 ```
 
-2. Credenciales configuradas en `appsettings.Development.json`:
+Credenciales en `eb4370u202319440.API/appsettings.Development.json`:
 
 ```json
 "DefaultConnection": "server=localhost;user=root;password=admin123;database=urbanfood"
 ```
 
-3. Al iniciar la aplicación, EF Core crea las tablas y siembra los customers automáticamente.
+Al ejecutar la app, EF Core crea las tablas y siembra los customers.
 
-## Ejecución
+## Cómo ejecutar
 
 ```bash
 cd eb4370u202319440.API
@@ -58,22 +45,25 @@ dotnet restore
 dotnet run
 ```
 
-La API queda disponible en:
+Puertos configurados en `launchSettings.json`:
 
-- HTTP: `http://localhost:5269`
-- HTTPS: `https://localhost:7142`
-- Swagger: `https://localhost:7142/swagger`
+| Perfil | URL |
+|--------|-----|
+| HTTP | http://localhost:5269 |
+| HTTPS | https://localhost:7142 |
 
-## Endpoints principales
+**Swagger:** https://localhost:7142/swagger
+
+## Endpoints
 
 ### Riders
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
-| `POST` | `/api/v1/riders` | Registra un rider |
-| `GET` | `/api/v1/riders/{id}` | Consulta un rider por id |
+| POST | `/api/v1/riders` | Registrar rider (201) |
+| GET | `/api/v1/riders/{id}` | Consultar rider por id |
 
-**Ejemplo POST rider:**
+Ejemplo POST:
 
 ```json
 {
@@ -87,9 +77,9 @@ La API queda disponible en:
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
-| `POST` | `/api/v1/riders/{riderId}/deliveries` | Registra una entrega para un rider |
+| POST | `/api/v1/riders/{riderId}/deliveries` | Registrar delivery (201) |
 
-**Ejemplo POST delivery:**
+Ejemplo POST (`riderId=1`):
 
 ```json
 {
@@ -98,15 +88,15 @@ La API queda disponible en:
 }
 ```
 
-## Reglas de negocio implementadas
+## Reglas de negocio
 
-- Placa única por rider (`ABC-1234`)
+- Placa única con formato `ABC-1234`
 - Zonas válidas: `LIMA_NORTE`, `LIMA_SUR`, `LIMA_ESTE`, `LIMA_OESTE`, `CALLAO`
 - Solo riders disponibles reciben entregas
-- Un customer no puede tener más de una delivery activa
+- Un customer solo puede tener una delivery activa
 - `PENDING` → `scheduledAt = null`
-- `SCHEDULED` → `scheduledAt` se llena con la fecha/hora actual
-- Customers precargados: Carla Rojas, Luis Gutiérrez, Ana Torres
+- `SCHEDULED` → `scheduledAt` con fecha/hora actual
+- Customers: Carla Rojas, Luis Gutiérrez, Ana Torres
 
 ## Autor
 
